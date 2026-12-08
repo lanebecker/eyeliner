@@ -56,7 +56,12 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: from mid-November 2026 ubuntu-latest became Ubuntu 26.04, whose
+    # libportaudio2 (a 19.7.0 git snapshot) makes `import sounddevice` raise PortAudioError at
+    # startup, so the smoke test failed every run from Nov 16 on the same commit that passed Nov 9.
+    # 24.04's PortAudio 19.6 imports cleanly (measured with sounddevice 0.5.6). Move up only after
+    # the smoke test passes on the newer image (tests/test_deployment_integrity_r10.py pins this).
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

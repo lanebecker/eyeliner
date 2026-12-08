@@ -8,6 +8,7 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 TESTS_WORKFLOW = REPO / ".github" / "workflows" / "tests.yml"
 PORTAUDIO_RUN = "sudo apt-get update\nsudo apt-get install --yes libportaudio2\n"
+PINNED_RUNNER = "ubuntu-24.04"
 EXPECTED_STRATEGY = {
     "fail-fast": False,
     "matrix": {"python-version": ["3.11", "3.12", "3.13"]},
@@ -60,6 +61,8 @@ def _assert_audio_boundary_contract(workflow):
     pytest_index = _step_index(steps, "Run tests")
 
     assert "defaults" not in workflow
+    # ubuntu-latest (26.04 from Nov 2026) ships a PortAudio that fails sounddevice's import.
+    assert job["runs-on"] == PINNED_RUNNER
     assert job["strategy"] == EXPECTED_STRATEGY
     assert "defaults" not in job
     assert "if" not in job
@@ -143,6 +146,18 @@ def test_audio_boundary_contract_rejects_per_leg_bypass_mutations(
     workflow = yaml.safe_load(TESTS_WORKFLOW.read_text())
     steps = workflow["jobs"]["test"]["steps"]
     steps[_step_index(steps, step_name)][field] = value
+    mutated_workflow = tmp_path / "tests.yml"
+    mutated_workflow.write_text(yaml.safe_dump(workflow))
+
+    with pytest.raises(AssertionError):
+        _assert_audio_boundary_contract(_workflow(mutated_workflow))
+
+
+@pytest.mark.parametrize("runner", ("ubuntu-latest", "ubuntu-26.04", "${{ matrix.os }}"))
+def test_audio_boundary_contract_rejects_an_unpinned_or_newer_runner(tmp_path, runner):
+    """The audio smoke test only passes on 24.04's PortAudio; drifting the image must fail here."""
+    workflow = yaml.safe_load(TESTS_WORKFLOW.read_text())
+    workflow["jobs"]["test"]["runs-on"] = runner
     mutated_workflow = tmp_path / "tests.yml"
     mutated_workflow.write_text(yaml.safe_dump(workflow))
 
