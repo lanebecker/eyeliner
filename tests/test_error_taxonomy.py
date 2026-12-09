@@ -199,3 +199,48 @@ def test_plain_value_error_is_not_transient():
     # json.JSONDecodeError, not ValueError.
     assert is_transient(ValueError("a real bug")) is False
 
+
+
+# ---------------------------------------------------------------------------
+# #489 — python3-discogs-client 2.10 raises MalformedResponseError (with the
+# response's status_code) where it used to raise json.JSONDecodeError.
+# ---------------------------------------------------------------------------
+
+def _malformed(status, body=b"<html>oops</html>"):
+    try:
+        json.loads(body)
+    except json.JSONDecodeError as decode_error:
+        return discogs_client.exceptions.MalformedResponseError(status, body, decode_error)
+    raise AssertionError("body unexpectedly parsed")
+
+
+@pytest.mark.parametrize("status", [200, 201, 204, 299])
+def test_malformed_body_on_a_success_status_is_transient(status):
+    # A truncated/garbled body on a 2xx is a transport glitch a retry fixes; before
+    # #489 it fell through to the by-status rule and came out PERMANENT, so the
+    # reader cached a degraded (no-tracklist, no-Play-Count) result.
+    assert is_transient(_malformed(status, b'{"trunc')) is True
+
+
+def test_malformed_body_with_no_status_is_transient():
+    err = _malformed(200)
+    err.status_code = None   # defensive: an exception built without a usable status
+    assert is_transient(err) is True
+
+
+@pytest.mark.parametrize("status", [408, 429, 500, 502, 503, 504])
+def test_malformed_body_on_a_retryable_status_stays_transient(status):
+    # #228's outage case (Cloudflare/HTML page on 429/5xx) keeps working under 2.10.
+    assert is_transient(_malformed(status)) is True
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 405, 410])
+def test_malformed_body_on_a_definitive_status_stays_permanent(status):
+    # #189's by-status rule still governs every non-2xx status, HTML 403 included.
+    assert is_transient(_malformed(status)) is False
+
+
+def test_other_discogs_api_errors_are_not_swept_in():
+    # Precise scope: only MalformedResponseError gets the 2xx carve-out; a sibling
+    # under DiscogsAPIError keeps its existing (non-transient) classification.
+    assert is_transient(discogs_client.exceptions.ConfigurationError("bad config")) is False
