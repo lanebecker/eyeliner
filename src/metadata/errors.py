@@ -75,9 +75,11 @@ TRANSIENT_EXTERNAL_ERRORS = (
 # carries the response's ``status_code``.  An error status keeps the #189
 # by-status rule (429/5xx transient; 403/404 permanent — so #228's outage case
 # still works).  But a body that fails to parse on a SUCCESS status (truncated
-# or garbled 200) is a transport glitch a retry fixes; judged by status alone it
-# came out permanent, and the reader then cached a degraded result (no
-# tracklist → no Play Count) for the session.  It stays transient here.
+# or garbled 200, or invalid UTF-8, which 2.10 also wraps) is a transport glitch
+# a retry fixes; judged by status alone it came out permanent, so the resolver
+# cached the album for the session as a FALLBACK (persistent bad body: the whole
+# Discogs credit lost) or as a hit missing the field being read (one-off glitch,
+# e.g. no cover).  It stays transient here, as JSONDecodeError was under 2.9.
 _MALFORMED_RESPONSE = discogs_client.exceptions.MalformedResponseError
 
 

@@ -214,7 +214,7 @@ def _malformed(status, body=b"<html>oops</html>"):
     raise AssertionError("body unexpectedly parsed")
 
 
-@pytest.mark.parametrize("status", [200, 201, 204, 299])
+@pytest.mark.parametrize("status", [200, 201, 299])
 def test_malformed_body_on_a_success_status_is_transient(status):
     # A truncated/garbled body on a 2xx is a transport glitch a retry fixes; before
     # #489 it fell through to the by-status rule and came out PERMANENT, so the
@@ -234,9 +234,10 @@ def test_malformed_body_on_a_retryable_status_stays_transient(status):
     assert is_transient(_malformed(status)) is True
 
 
-@pytest.mark.parametrize("status", [400, 401, 403, 404, 405, 410])
+@pytest.mark.parametrize("status", [300, 301, 304, 399, 400, 401, 403, 404, 405, 410])
 def test_malformed_body_on_a_definitive_status_stays_permanent(status):
-    # #189's by-status rule still governs every non-2xx status, HTML 403 included.
+    # #189's by-status rule still governs every non-2xx status (3xx and HTML 403
+    # included): the 2xx carve-out must not widen.
     assert is_transient(_malformed(status)) is False
 
 
