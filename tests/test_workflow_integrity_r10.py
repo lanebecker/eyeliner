@@ -20,7 +20,7 @@ RELEASE_WORKFLOW = REPO / ".github" / "workflows" / "release.yml"
 CHECKOUT_ACTION = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 TOKEN_ACTION = (
     "actions/create-github-app-token@"
-    "bcd2ba49218906704ab6c1aa796996da409d3eb1"
+    "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
 )
 RELEASE_STEP_ENV = {
     "GH_TOKEN": "${{ steps.app-token.outputs.token }}",
