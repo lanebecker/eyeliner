@@ -20,7 +20,7 @@ shazamio>=0.8.1
 audioop-lts>=0.2.2; python_version >= "3.13"
 
 # Discogs
-python3-discogs-client>=2.9
+python3-discogs-client>=2.10
 requests>=2.34.2  # Used directly in the Discogs transport (also transitive dep of discogs-client)
 
 # Cover art fallback
@@ -34,7 +34,7 @@ Pillow>=12.3.0
 # for CJK + the Cyrillic/Greek gaps in Newsreader-Italic). Pure Python, no
 # per-frame work; if absent the display degrades to single-face rendering with
 # one WARNING.
-fonttools>=4.63.0
+fonttools>=4.69.1
 # Cover-art fetch pins the connection to a vetted IP (S-7); these are imported
 # directly by src/display/cover_cache.py, not just transitively via requests.
 # urllib3>=2.0 is required: the IP-pinned HTTPSConnectionPool relies on the
@@ -46,7 +46,7 @@ fonttools>=4.63.0
 # fail-closed, but the suite's MOCKED pool would still pass, so
 # test_cover_cache.py builds a real HTTPSConnectionPool to catch it in CI, not
 # on the Pi (TQ-4, #116).
-urllib3>=2.7.0,<3.0.0
+urllib3>=2.8.0,<3.0.0
 certifi>=2026.7.22
 
 # Config
