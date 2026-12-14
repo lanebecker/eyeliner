@@ -56,7 +56,7 @@ PyYAML>=6.0.3
 pylast>=7.3.0
 
 # Testing
-pytest>=9.1.1
+pytest>=9.2.0
 pytest-asyncio>=1.4.0
 pytest-cov>=7.1.0  # used by the documented `pytest --cov` coverage command (TQ-9)
 pytest-timeout>=2.4.0  # global per-test timeout so an infinite-loop regression fails fast, not hangs CI (#174)
